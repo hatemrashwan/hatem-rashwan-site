@@ -143,14 +143,37 @@ nav ul a{text-decoration:none;opacity:.9}
 .badge{font-size:13px;font-weight:700;color:#1b1404;background:var(--gold);border-radius:99px;padding:2px 10px;align-self:start}
 .seats{margin:0;font-weight:700;color:light-dark(#b3261e,#ff8a80);font-size:15px}
 .note{color:var(--mute);font-size:14px;margin-top:18px}
+.badge.off{background:light-dark(#e4e2dc,#2a3a33);color:var(--mute)}
+.course.closed{opacity:.72}
+.course .btn.dis{background:light-dark(#e4e2dc,#2a3a33);color:var(--mute);pointer-events:none;box-shadow:none}
+.when{color:var(--ink);font-weight:700}
+.priv{background:var(--g);color:#fff;border-radius:20px;padding:clamp(22px,4vw,34px);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:center;margin-bottom:26px;box-shadow:0 18px 36px rgba(0,0,0,.16)}
+.priv h3{font-size:clamp(22px,3vw,28px);line-height:1.3}
+.priv h3 span{color:var(--gold)}
+.priv ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.priv li{display:flex;gap:10px;align-items:center;font-size:17px}
+.priv li i{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(212,167,44,.2);color:var(--gold);display:grid;place-items:center;font-style:normal;font-weight:800}
+.priv .btn{justify-content:center;font-size:18px;min-height:56px}
+@media(max-width:820px){.priv{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="courses" id="courses"><div class="wrap">
   <div class="head">
     <div><h2>مواعيد الكورسات الحالية</h2><p>كل المواعيد بتوقيت القاهرة. اختار الجروب المناسب واحجز على واتساب على طول.</p></div>
     <a class="btn wa" data-wa="inquiry" href="#">استفسار عن كورس</a>
   </div>
+  <div class="priv">
+    <div>
+      <h3>حجز <span>Private Session</span> والاستفسار عنها</h3>
+      <ul>
+        <li><i>✓</i>مرونة في المواعيد حسب وقتك</li>
+        <li><i>✓</i>2 أو 3 سيشنز في الأسبوع</li>
+        <li><i>✓</i>مدة السيشن من ساعة لساعة ونص</li>
+      </ul>
+    </div>
+    <a class="btn gold" data-wa="private" href="#">احجز أو استفسر عن السيشن البرايفت</a>
+  </div>
   <div class="grid" id="list"></div>
-  <p class="note">المواعيد دي للجروبات اللي بتبدأ ديسمبر 2026. الأماكن محدودة في كل جروب.</p>
+  <p class="note">كل المواعيد بتتحدّث تلقائيًا. الأماكن محدودة في كل جروب.</p>
 </div></section>
 
 <section class="place" id="placement"><div class="wrap"><div class="pbox">
@@ -255,28 +278,56 @@ const C = {
   },
   generalMsg: "السلام عليكم يا مستر حاتم، عايز أستفسر عن كورسات الألماني.",
   inquiryMsg: "السلام عليكم ورحمة الله وبركاته، محتاج أستفسر عن الكورسات المتاحة حاليًا.",
+  privateMsg: "السلام عليكم ورحمة الله وبركاته، كيف حال حضرتك؟ حابب أستفسر عن حجز Private Session.",
+  api: "",                             // رابط Google Apps Script (Web app) اللي بيقرا الكورسات من الشيت
   placementMsg: "السلام عليكم يا مستر حاتم، عايز أعمل اختبار تحديد المستوى المجاني في الألماني.",
   bookMsg: "السلام عليكم ورحمة الله وبركاته، كيف حال حضرتك؟ حابب أحجز في كورس {c}، اللي مواعيده {d} الساعة {t}، وبدايته {s}."
 };
-const groups = [
-  {lvl:"A1", name:"جروب A1", course:"A1", days:"السبت، الاثنين، الأربعاء", time:"12 الظهر", start:"بدأ السبت 12 ديسمبر", msgStart:"كانت يوم السبت 12 ديسمبر", msgDays:"السبت والاثنين والأربعاء", msgTime:"12 الظهر"},
-  {lvl:"A2", name:"جروب A2", course:"A2", days:"الأحد، الثلاثاء، الخميس", time:"9 مساءً", start:"يبدأ خلال أسبوع", msgStart:"خلال أسبوع", msgDays:"الأحد والثلاثاء والخميس", msgTime:"9 مساءً", seats:"متبقي مكانين فقط", soon:1},
-  {lvl:"B1", name:"جروب B1 المكثف", course:"B1 المكثف", days:"السبت، الاثنين، الأربعاء", time:"9 مساءً", start:"يبدأ الاثنين 14 ديسمبر", msgStart:"يوم الاثنين 14 ديسمبر", msgDays:"السبت والاثنين والأربعاء", msgTime:"9 مساءً", seats:"متبقي مكان واحد فقط", soon:1},
-  {lvl:"B1", name:"جروب B1 العادي", course:"B1 العادي", days:"السبت، الثلاثاء", time:"6 مساءً", start:"يبدأ خلال أسبوع", msgStart:"خلال أسبوع", msgDays:"السبت والثلاثاء", msgTime:"6 مساءً", seats:"متبقي مكانين فقط", soon:1}
+// نسخة احتياطية لو الشيت ما ردّش (نفس أعمدة جوجل شيت)
+let groups = [
+  {show:true, open:true, lvl:"A1", name:"جروب A1", type:"عادي", days:"السبت والاثنين والأربعاء", time:"12 الظهر", start:"2026-12-12", seats:"", hideAfter:10},
+  {show:true, open:true, lvl:"A2", name:"جروب A2", type:"عادي", days:"الأحد والثلاثاء والخميس", time:"9 مساءً", start:"2026-12-20", seats:"متبقي مكانين فقط", hideAfter:10},
+  {show:true, open:true, lvl:"B1", name:"جروب B1 المكثف", type:"مكثف", days:"السبت والاثنين والأربعاء", time:"9 مساءً", start:"2026-12-14", seats:"متبقي مكان واحد فقط", hideAfter:10},
+  {show:true, open:true, lvl:"B1", name:"جروب B1 العادي", type:"عادي", days:"السبت والثلاثاء", time:"6 مساءً", start:"", seats:"متبقي مكانين فقط", hideAfter:10}
 ];
 // ================================
 const wa = m => "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(m);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-document.querySelectorAll('[data-wa]').forEach(a => { a.href = wa({placement:C.placementMsg, inquiry:C.inquiryMsg}[a.dataset.wa] || C.generalMsg); a.target = "_blank"; a.rel = "noopener"; });
+document.querySelectorAll('[data-wa]').forEach(a => { a.href = wa({placement:C.placementMsg, inquiry:C.inquiryMsg, private:C.privateMsg}[a.dataset.wa] || C.generalMsg); a.target = "_blank"; a.rel = "noopener"; });
 const tg = document.getElementById('tg'); tg.href = C.telegram; tg.target = "_blank"; tg.rel = "noopener";
-document.getElementById('list').innerHTML = groups.map(g => `
-  <div class="course">
-    ${g.soon ? '<span class="badge">الحجز مفتوح</span>' : ''}
+const cairoToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Cairo'}).format(new Date());
+const dayNum = d => Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)) / 864e5;
+const arDate = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'}).format(new Date(d + 'T00:00:00Z')).replace('،', '');
+const inDays = n => n === 1 ? 'سيبدأ غدًا' : n === 2 ? 'سيبدأ بعد يومين' : n <= 10 ? `سيبدأ بعد ${n} أيام` : `سيبدأ بعد ${n} يومًا`;
+const render = () => {
+  const today = dayNum(cairoToday());
+  const items = groups.filter(g => g.show !== false && (g.lvl || g.name)).map(g => {
+    const has = /^\d{4}-\d{2}-\d{2}$/.test(g.start || '');
+    const diff = has ? dayNum(g.start) - today : null;
+    if (has && -diff >= (Number(g.hideAfter) || 10)) return null;
+    const open = g.open !== false && (!has || diff > 0);
+    const when = !has ? 'سيبدأ قريبًا' : diff > 0 ? inDays(diff) : diff === 0 ? 'بدأ النهارده' : `بدأ ${arDate(g.start)}`;
+    const dateLine = has && diff > 0 ? ` (${arDate(g.start)})` : '';
+    const msgStart = has ? `يوم ${arDate(g.start)}` : 'قريب';
+    const course = String(g.name || g.lvl).replace(/^جروب\s*/, '');
+    const msg = C.bookMsg.replace('{c}', course).replace('{d}', g.days).replace('{t}', g.time).replace('{s}', msgStart);
+    return {open, html: `
+  <div class="course${open ? '' : ' closed'}">
+    <span class="badge${open ? '' : ' off'}">${open ? 'الحجز مفتوح' : 'الحجز مغلق'}</span>
     <div class="lvl"><b>${esc(g.lvl)}</b><h3>${esc(g.name)}</h3></div>
-    <ul><li>📅 ${esc(g.days)}</li><li>🕘 ${esc(g.time)}</li><li>🚀 ${esc(g.start)}</li></ul>
-    ${g.seats ? `<p class="seats">${esc(g.seats)}</p>` : ''}
-    <a class="btn wa" target="_blank" rel="noopener" href="${esc(wa(C.bookMsg.replace('{c}', g.course).replace('{d}', g.msgDays).replace('{t}', g.msgTime).replace('{s}', g.msgStart)))}">احجز مكانك على واتساب</a>
-  </div>`).join('');
+    <ul><li>📅 ${esc(g.days)}</li><li>🕘 ${esc(g.time)}</li><li class="when">🚀 ${esc(when)}${esc(dateLine)}</li></ul>
+    ${open && g.seats ? `<p class="seats">${esc(g.seats)}</p>` : ''}
+    ${open ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(wa(msg))}">احجز مكانك على واتساب</a>` : '<span class="btn dis">الحجز مغلق</span>'}
+  </div>`};
+  }).filter(Boolean).sort((a, b) => b.open - a.open);
+  document.getElementById('list').innerHTML = items.map(x => x.html).join('');
+};
+render();
+const load = visit => C.api && fetch(C.api + (visit ? '?visit=1' : ''))
+  .then(r => r.json()).then(d => { if (Array.isArray(d.courses) && d.courses.length) { groups = d.courses; render(); } })
+  .catch(() => {});
+load(true);
+setInterval(() => { load(false); render(); }, 36e5);
 const icons = {
   facebook:'<path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.4V11H7v4h3v9h4v-9h3l1-4h-4V8.6c0-.4.3-.6 1-.6z"/>',
   instagram:'<path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 5.6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>',
